@@ -11,6 +11,15 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}#tr button{background:
 .cx{background:#fff4df;border-radius:20px;padding:24px 28px;max-width:440px;width:100%;text-align:center;max-height:94vh;overflow:auto}h1{margin:0 0 6px;font-size:30px;line-height:1.1}.cx p{margin:8px 0;font-weight:500}
 .go{background:#c8372d;color:#fff;border-radius:12px;padding:13px 34px;font-size:19px;margin-top:10px}.go:disabled{background:#b9a48b}.go:focus-visible,#tr button:focus-visible{outline:3px solid #2468c8}
 .bar{height:10px;border-radius:9px;background:#e6d3b2;overflow:hidden;margin:14px 0 4px}.bar i{display:block;height:100%;width:0;background:#e3a21a;transition:width .2s}
+#ini .cx{max-width:600px}.cx{touch-action:pan-y}
+.fases{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0 12px;padding:0;border:0;text-align:left}.fases legend{padding:0;margin:0 auto 8px;font-weight:700}
+.fase{position:relative;display:block;cursor:pointer;border-radius:14px;overflow:hidden;background:#f3dfb8;outline:3px solid transparent;transition:outline-color .15s}.fase input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.fase img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}.fase b,.fase span{display:block;padding:0 12px}.fase b{padding-top:8px;font-size:18px}.fase span{padding-bottom:10px;font-size:14px;font-weight:500}
+.fase:has(input:checked){outline-color:#c8372d}.fase:has(input:checked)::after{content:'✓';position:absolute;right:8px;top:8px;width:28px;height:28px;border-radius:50%;background:#c8372d;color:#fff;text-align:center;line-height:28px}.fase:has(input:focus-visible){outline-color:#2468c8}
+.sec{background:#e6d3b2;border-radius:12px;padding:11px 24px;margin-top:10px}.sec:focus-visible{outline:3px solid #2468c8}
+.pronto .bar,.pronto #pt{display:none}.pc{line-height:1.75}
+[data-fase=noite] .tela{background:#0b122666}
+@media(max-height:480px){.cx{padding:12px 20px}#ini .cx{max-width:680px}#ini h1{font-size:22px}#ini .some{display:none}.fases{margin:6px 0}.fase img{aspect-ratio:auto;height:88px}.bar{margin:6px 0 2px}#ini p{margin:4px 0}.go{padding:9px 30px;margin-top:4px}}
 kbd{background:#e6d3b2;border-radius:6px;padding:1px 8px;font:inherit}a{color:#a32a22}
 #stk{position:fixed;left:calc(26px + env(safe-area-inset-left));bottom:calc(28px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:#fff4df66;border:3px solid #fff4dfaa;pointer-events:none;display:none}
 #stk i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#fff4dfee}
@@ -21,9 +30,10 @@ kbd{background:#e6d3b2;border-radius:6px;padding:1px 8px;font:inherit}a{color:#a
 <div id="hud"><div class="pill" id="est">★ 0</div><div class="pill" id="tmp">0:00</div></div>
 <div id="tr"><button id="bsom" aria-label="Som">♪</button><button id="bpau" aria-label="Pausar">II</button></div>
 <div id="msg" role="status"></div><div id="stk"><i></i></div><button id="pul">Pular</button>
-<div class="tela" id="ini"><div class="cx"><h1>Aventura na Vila</h1><p>Ache todas as estrelas espalhadas pela vila. Algumas estão no alto!</p>
+<div class="tela" id="ini"><div class="cx"><h1>Aventura na Vila</h1><p class="some">Ache todas as estrelas espalhadas pela vila. Algumas estão no alto!</p>
+<fieldset class="fases"><legend>Escolha a fase</legend><label class="fase"><input type="radio" name="fase" id="f_dia" value="dia" checked><img src="tex/fase_dia.jpg" alt=""><b>Vila de dia</b><span id="rec_dia"></span></label><label class="fase"><input type="radio" name="fase" id="f_noite" value="noite"><img src="tex/fase_noite.jpg" alt=""><b>Vila à noite</b><span id="rec_noite"></span></label></fieldset>
 <p class="pc"><kbd>W A S D</kbd> ou setas para andar<br><kbd>Espaço</kbd> pula · <kbd>Shift</kbd> corre · <kbd>C</kbd> anda devagar<br>Mouse gira a câmera · <kbd>P</kbd> pausa · <kbd>R</kbd> volta ao poço</p>
 <p class="cel">Dedo esquerdo anda (empurre até o fim para correr)<br>Dedo direito gira a câmera · botão vermelho pula</p>
 <div class="bar"><i id="pb"></i></div><p id="pt">Carregando…</p><button class="go" id="go" disabled>Jogar</button></div></div>
-<div class="tela" id="fim" hidden><div class="cx"><h1 id="ft">Pausado</h1><p id="fp"></p><button class="go" id="fc">Continuar</button><p><a href="https://ticjoygames.github.io/menino-3d/">Ver os modelos em 3D</a></p></div></div>
-<script type="module" src="jogo.js"></script></body></html>
+<div class="tela" id="fim" hidden><div class="cx"><h1 id="ft">Pausado</h1><p id="fp"></p><button class="go" id="fc">Continuar</button><br><button class="sec" id="troca">Escolher fase</button><p><a href="https://ticjoygames.github.io/menino-3d/">Ver os modelos em 3D</a></p></div></div>
+<script type="module" src="jogo.js?v=29c1e8f8"></script></body></html>
