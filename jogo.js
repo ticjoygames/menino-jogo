@@ -18,21 +18,72 @@ const EMB=window.EMB||null,dr=new DRACOLoader().setDecoderPath('https://www.gsta
 const bytes=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
 async function glb(n){let b;if(EMB)b=bytes(EMB[n]);else for(let i=0;!b;i++)try{const r=await fetch(n+'.glb',{signal:AbortSignal.timeout?.([8000,25000,90000][i])});if(!r.ok)throw Error(n+' '+r.status);b=await r.arrayBuffer()}catch(e){if(i>1)throw e}return GL.parseAsync(b,'')}
 const {ITENS,MAPA,ESTRELAS,LOCAIS}=await import(EMB?EMB.mapaURL:'./mapa.js');
-let feito=0;const total=ITENS.length+2,passo=()=>{$('pb').style.width=(100*++feito/total)+'%'};
-const mod={};let men,col;
+let feito=0;const total=ITENS.length+5,passo=()=>{$('pb').style.width=(100*++feito/total)+'%'};
+const mod={};let men,col;const TX={};
+async function textura(n){let u='tex/'+n+'.jpg';if(EMB)u=URL.createObjectURL(new Blob([bytes(EMB['tex/'+n])],{type:'image/jpeg'}));let t;for(let i=0;!t;i++)try{t=await new THREE.TextureLoader().loadAsync(u)}catch(e){if(i>2)throw Error('textura '+n);await new Promise(r=>setTimeout(r,400*(i+1)))}t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=TOQUE?4:8;TX[n]=t}
 async function fila(ls,n){const q=[...ls];await Promise.all(Array.from({length:n},async()=>{while(q.length)await q.shift()()}))}
 const lam=m=>{const l=new THREE.MeshLambertMaterial({map:m.map||null,color:m.map?0xffffff:m.color});if(l.map)l.map.anisotropy=4;return l};
 // ---------- terreno
 const LIM=33,altura=(x,z)=>{const d=Math.hypot(x,z),k=clamp((d-30)/22,0,1);return k*k*(5+2.2*Math.sin(x*.13+1)+2*Math.cos(z*.16)+1.4*Math.sin((x+z)*.09))};
+const onda=(x,z)=>.5+.25*Math.sin(x*.31+1.7*Math.sin(z*.19+.6))+.25*Math.cos(z*.27+1.9*Math.sin(x*.23+2.1));
+const PALMAS=[[-25,-20,1.2],[24,-20,1],[-27,14,1.1],[27,18,1.25],[-9,27,1],[10,28,1.15],[-28,-3,.95],[29,3,1],[14,-28,1.1],[-13,-28,1.2],[4.6,5.6,.85],[-19,24,1.1],[20,26,.9]];let mascara;// R: caminho de pedra, G: grama
+const naMasc=(x,z,k)=>{const n=1024,a=Math.round((x+48)/96*n),b=Math.round((z+48)/96*n);return a<0||b<0||a>=n||b>=n?0:mascara[(b*n+a)*4+k]/255};
 function chao(){const g=new THREE.PlaneGeometry(190,190,95,95).rotateX(-Math.PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,altura(p.getX(i),p.getZ(i)));g.computeVertexNormals();
- const N=1024,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),e=N/190,W=v=>(v+95)*e;x.fillStyle='#e7cd9b';x.fillRect(0,0,N,N);
- let sd=7;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
- x.filter='blur(6px)';for(let i=0;i<500;i++){x.fillStyle=rn()<.5?'#dfc18a55':'#f1dcb455';x.beginPath();x.ellipse(rn()*N,rn()*N,8+rn()*30,5+rn()*14,rn()*3,0,7);x.fill()}
- x.strokeStyle='#d3b27a';x.lineCap='round';x.lineWidth=3.6*e;const ln=(...a)=>{x.beginPath();x.moveTo(W(a[0]),W(a[1]));for(let i=2;i<a.length;i+=2)x.lineTo(W(a[i]),W(a[i+1]));x.stroke()};
- x.beginPath();x.arc(W(0),W(0),5.6*e,0,7);x.fillStyle='#d3b27a';x.fill();for(const m of MAPA)if(m[4]==='rua')ln(0,0,m[1]*.8,m[2]*.8);ln(0,0,0,34);ln(0,0,0,-30);x.filter='none';
- for(let i=0;i<5200;i++){x.fillStyle=rn()<.5?'#b8935c40':'#fff0cf60';x.fillRect(rn()*N,rn()*N,1+rn()*1.6,1+rn()*1.6)}
- const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:t}));m.receiveShadow=true;S.add(m);
+ const N=1024,e=N/96,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d',{willReadFrequently:true}),W=v=>(v+48)*e;let sd=7;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ x.fillStyle='#000';x.fillRect(0,0,N,N);x.globalCompositeOperation='lighter';
+ // grama: manchas soltas, pe das casas e das palmeiras
+ const mancha=(a,b,r,f=.9)=>{for(let k=0;k<7;k++){const t=rn()*6.3,d=rn()*r*.6,q=r*(.45+rn()*.45),X=W(a+Math.cos(t)*d),Y=W(b+Math.sin(t)*d),G=x.createRadialGradient(X,Y,0,X,Y,q*e);G.addColorStop(0,`rgba(0,255,0,${f*.55})`);G.addColorStop(1,'rgba(0,255,0,0)');x.fillStyle=G;x.fillRect(X-q*e,Y-q*e,2*q*e,2*q*e)}};
+ for(const m of MAPA)if(m[4]==='rua'){const l=Math.hypot(m[1],m[2]),ux=m[1]/l,uz=m[2]/l;for(const s of[-1,1])mancha(m[1]-uz*s*3.1-ux*.8,m[2]+ux*s*3.1-uz*.8,2.1);mancha(m[1]+ux*3.4,m[2]+uz*3.4,2.6)}
+ for(const[a,b]of PALMAS)mancha(a,b,2.2,1);for(let i=0;i<70;i++){const t=rn()*6.3,d=5+rn()*30;mancha(Math.cos(t)*d,Math.sin(t)*d,1+rn()*2.2,.8)}
+ // caminhos apagam a grama e pintam o vermelho
+ const ln=(w,...a)=>{x.lineWidth=w*e;x.beginPath();x.moveTo(W(a[0]),W(a[1]));for(let i=2;i<a.length;i+=2)x.lineTo(W(a[i]),W(a[i+1]));x.stroke()};x.lineCap=x.lineJoin='round';
+ const ruas=w=>{const cv=(a,b)=>{const l=Math.hypot(a,b),o=(a*7+b*3)%2>0?1:-1,q=[];for(let i=0;i<=12;i++){const u=i/12,s=Math.sin(u*Math.PI)*.7*o;q.push(a*u-b/l*s,b*u+a/l*s)}ln(w,...q)};x.beginPath();x.arc(W(0),W(0),(4.3+w/2)*e,0,7);x.fill();for(const m of MAPA)if(m[4]==='rua')cv(m[1]*.8,m[2]*.8);cv(0,33);cv(0,-30)};
+ x.globalCompositeOperation='source-over';x.filter='blur(5px)';x.fillStyle=x.strokeStyle='#000';ruas(3);x.globalCompositeOperation='lighter';x.filter='blur(4px)';x.fillStyle=x.strokeStyle='#f00';ruas(2.1);x.filter='none';
+ mascara=x.getImageData(0,0,N,N).data;const mk=new THREE.CanvasTexture(c);mk.flipY=false;mk.anisotropy=4;
+ const mt=new THREE.MeshLambertMaterial({color:0xffffff});mt.onBeforeCompile=s=>{Object.assign(s.uniforms,{tA:{value:TX.areia},tP:{value:TX.pedra},tG:{value:TX.grama},tM:{value:mk}});
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vC;').replace('#include <begin_vertex>','#include <begin_vertex>\nvC=position.xz;');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+varying vec2 vC;uniform sampler2D tA,tP,tG,tM;float hCh;
+float lu(vec3 c){return dot(c,vec3(.3,.6,.1));}
+float ond(vec2 p){return .5+.25*sin(p.x*.31+1.7*sin(p.y*.19+.6))+.25*cos(p.y*.27+1.9*sin(p.x*.23+2.1));}`)
+  .replace('#include <map_fragment>',`vec2 u=vC;float n=ond(u),n2=ond(u.yx*2.7+9.);
+ vec3 a1=texture2D(tA,u/5.2).rgb,a2=texture2D(tA,mat2(.77,.64,-.64,.77)*u/8.3+.37).rgb;vec3 ar=mix(a1,a2,smoothstep(.35,.65,n));
+ ar*=mix(vec3(.93,.90,.86),vec3(1.05,1.04,1.03),n2);
+ vec3 pe=texture2D(tP,u/3.4).rgb;pe*=mix(.92,1.06,n);
+ vec3 gr=mix(texture2D(tG,u/3.1).rgb,texture2D(tG,mat2(.6,.8,-.8,.6)*u/4.7).rgb,smoothstep(.3,.7,n2));gr*=mix(vec3(1.12,1.02,.80),vec3(.90,1.,.9),n);
+ vec2 mu=u/96.+.5;vec3 m=texture2D(tM,mu).rgb;float dentro=step(abs(u.x),47.)*step(abs(u.y),47.);m*=dentro;
+ // a borda segue o desenho das pedras e das folhas, em vez de um degrade liso
+ float hp=lu(pe),hg=lu(gr),ha=lu(ar);
+ float kp=smoothstep(.42,.60,m.r+(hp-.45)*.55+(n2-.5)*.18),kg=smoothstep(.36,.56,m.g+(hg-.28)*.9+(n-.5)*.15);
+ vec3 co=mix(ar,pe,kp);co=mix(co,gr,kg*(1.-kp*.85));hCh=mix(mix(ha*.55,hp*1.15,kp),hg*.9,kg*(1.-kp*.85));
+ diffuseColor.rgb*=co;`)
+  .replace('#include <normal_fragment_maps>',`{vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);float r1=dFdx(hCh),r2=dFdy(hCh),pf=smoothstep(26.,7.,length(vViewPosition))*.16;vec3 R1=cross(py,normal),R2=cross(normal,px);float dt=dot(px,R1);
+ if(abs(dt)>1e-7){vec3 gd=sign(dt)*(r1*R1+r2*R2);normal=normalize(abs(dt)*normal-pf*gd);}}`)};
+ const m=new THREE.Mesh(g,mt);m.receiveShadow=true;S.add(m);
  const q=new THREE.PlaneGeometry(90,90,45,45).rotateX(-Math.PI/2),o=q.attributes.position;for(let i=0;i<o.count;i++)o.setY(i,altura(o.getX(i),o.getZ(i)));return q}
+// ---------- grama, flores e pedrinhas (so enfeite, sem colisao)
+const vento={value:0},pisa={value:V(0,-9,0)};
+function relva(){let sd=99;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ const tufo=(nf,alt,lar,abre)=>{const v=[],c=[],ix=[];for(let f=0;f<nf;f++){const t=f/nf*6.283+rn()*.7,h=alt*(.6+rn()*.5),a=abre*(.35+rn()*.8),r=.05*rn(),dx=Math.cos(t),dz=Math.sin(t),b=v.length/3;
+   for(let k=0;k<4;k++){const u=k/3,w=lar*(1-u*u)*.5,d=r+a*u*u,y=h*(u-.18*u*u*(a/abre));if(k<3){v.push(dx*d-dz*w,y,dz*d+dx*w,dx*d+dz*w,y,dz*d-dx*w);c.push(u,u,u,u,u,u)}else{v.push(dx*d,y,dz*d);c.push(1,1,1)}}
+   ix.push(b,b+1,b+2,b+1,b+3,b+2,b+2,b+3,b+4,b+3,b+5,b+4,b+4,b+5,b+6)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(v.map((_,i)=>i%3===1?1:0),3));g.setAttribute('alt',new THREE.Float32BufferAttribute(c.filter((_,i)=>i%3===0),1));g.setIndex(ix);return g};
+ const mg=new THREE.MeshLambertMaterial({side:THREE.DoubleSide});mg.onBeforeCompile=s=>{s.uniforms.uT=vento;s.uniforms.uP=pisa;
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float alt;varying float vA;uniform float uT;uniform vec3 uP;').replace('#include <begin_vertex>',`#include <begin_vertex>
+ vA=alt;vec3 o=instanceMatrix[3].xyz;float k=alt*alt;vec3 des=vec3(sin(uT*1.7+o.x*.55+o.z*.35)*.055+sin(uT*4.1+o.x*2.3)*.018,0.,cos(uT*1.3+o.z*.6)*.035)*k;
+ vec2 af=o.xz-uP.xz;float ds=length(af);float em=(1.-smoothstep(.12,.62,ds))*(1.-smoothstep(.2,.6,abs(o.y-uP.y)));des.xz+=af/max(ds,.05)*em*.26*alt;des.y-=em*.16*alt;`).replace('#include <project_vertex>',`vec4 mvPosition=instanceMatrix*vec4(transformed,1.);mvPosition.xyz+=des;mvPosition=modelViewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;`);
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vA;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(.55,1.35,vA);').replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')};
+ const G=[tufo(TOQUE?8:13,.25,.026,.17),tufo(TOQUE?9:15,.42,.032,.30)],setor={},M=new THREE.Matrix4(),q=new THREE.Quaternion(),cor=new THREE.Color(),dn=V(0,-1,0),UP=V(0,1,0);
+ const livre=(x,z)=>{const y=altura(x,z);let h=lanca(V(x,y+7,z),dn,8);return h&&Math.abs(h.point.y-y)<.12?y:null};
+ const poe=(t,x,z,s,c)=>{const y=livre(x,z);if(y===null)return false;const k=t+'|'+Math.floor((x+48)/16)+'|'+Math.floor((z+48)/16);(setor[k]||=[]).push([x,y-.02,z,s,rn()*6.3,c]);return true};
+ const alvo=TOQUE?3000:9000;let n=0;for(let i=0;i<alvo*14&&n<alvo;i++){const t=rn()*6.283,d=Math.sqrt(rn())*42,x=Math.cos(t)*d,z=Math.sin(t)*d,g=naMasc(x,z,1);const solta=g<.3&&onda(x*2.3,z*2.3)>.55&&rn()<.022;if(naMasc(x,z,0)>.3||!solta&&(g<.3||rn()>g*g*1.3))continue;const alta=rn()<(solta?.5:.16),seca=rn()*.5+onda(x,z)*.5;
+  cor.setHSL(lerp(.245,.165,seca*seca)+(rn()-.5)*.02,lerp(.62,.56,seca),lerp(.20,.33,seca)*(.88+rn()*.24));if(poe(alta?1:0,x,z,.7+rn()*.65,cor.getHex()))n++}
+ // flores e pedrinhas
+ const fl=new THREE.IcosahedronGeometry(.032,0),pd=new THREE.DodecahedronGeometry(.075,0).scale(1,.62,.85);let nf=0;for(let i=0;i<9000&&nf<(TOQUE?120:260);i++){const x=(rn()-.5)*70,z=(rn()-.5)*70;if(naMasc(x,z,1)>.55&&naMasc(x,z,0)<.2&&poe(2,x,z,.8+rn()*.6,[0xffffff,0xffd34d,0xf07a9b,0xffb347][Math.floor(rn()*4)]))nf++}
+ let np=0;for(let i=0;i<9000&&np<(TOQUE?160:380);i++){const x=(rn()-.5)*76,z=(rn()-.5)*76,r=naMasc(x,z,0);if(r<.3&&(r>.06||rn()<.25)&&poe(3,x,z,.45+rn()*rn()*1.7,[0xcdb083,0xb89a70,0xd9c39a][Math.floor(rn()*3)]))np++}
+ const mf=new THREE.MeshLambertMaterial({flatShading:true}),mp=new THREE.MeshLambertMaterial({flatShading:true}),mats=[mg,mg,mf,mp],gs=[...G,fl,pd];const p=V(),e=V();
+ for(const k in setor){const t=+k[0],l=setor[k],I=new THREE.InstancedMesh(gs[t],mats[t],l.length);l.forEach(([x,y,z,s,r,c],i)=>{q.setFromAxisAngle(UP,r);M.compose(p.set(x,t===2?y+.17+.06*s:t===3?y+.03:y,z),q,e.set(s,s,s));I.setMatrixAt(i,M);I.setColorAt(i,cor.set(c))});I.receiveShadow=true;I.castShadow=t===3;I.name='relva'+t;I.computeBoundingSphere();I.boundingSphere.radius+=.5;S.add(I)}
+ return{n,nf,np}}
 function palmeira(x,z,s,geos){const g=new THREE.Group(),y=altura(x,z);const mt=new THREE.MeshLambertMaterial({color:0x9a6a3e,flatShading:true}),mf=new THREE.MeshLambertMaterial({color:0x5c9b3a,flatShading:true,side:THREE.DoubleSide});
  let px=0;for(let i=0;i<6;i++){const c=new THREE.Mesh(new THREE.CylinderGeometry(.15-.012*i,.2-.012*i,.72,7),mt);px+=.035*i;c.position.set(px,.34+i*.66,0);c.rotation.z=-.05*i;c.castShadow=true;g.add(c)}
  for(let i=0;i<9;i++){const f=new THREE.BufferGeometry(),n=5,v=[],ix=[];for(let k=0;k<=n;k++){const u=k/n,w=.34*Math.sin(Math.PI*Math.min(1,u*.9+.1)),X=u*2.1,Y=.55*Math.sin(u*2.2)-u*u*1.35;v.push(X,Y-.1,-w,X,Y+.06,0,X,Y-.1,w);if(k<n){const a=k*3;ix.push(a,a+1,a+3,a+1,a+4,a+3,a+1,a+2,a+4,a+2,a+5,a+4)}}
@@ -41,7 +92,7 @@ function palmeira(x,z,s,geos){const g=new THREE.Group(),y=altura(x,z);const mt=n
 let bvh;const colGeo=[];
 function monta(){
  const limpa=g=>{const n=g.index?g.toNonIndexed():g.clone(),o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n.attributes.position.array),3));return o};
- colGeo.push(chao());for(const[x,z,s]of[[-25,-20,1.2],[24,-20,1],[-27,14,1.1],[27,18,1.25],[-9,27,1],[10,28,1.15],[-28,-3,.95],[29,3,1],[14,-28,1.1],[-13,-28,1.2],[4.6,5.6,.85],[-19,24,1.1],[20,26,.9]])palmeira(x,z,s,colGeo);
+ colGeo.push(chao());for(const[x,z,s]of PALMAS)palmeira(x,z,s,colGeo);
  const cm={};col.scene.updateMatrixWorld(true);col.scene.traverse(o=>{if(o.isMesh){const g=limpa(o.geometry.index?o.geometry:o.geometry);
    // posicoes quantizadas viram float na matriz do mundo
    const src=o.geometry.index?o.geometry.toNonIndexed():o.geometry,a=src.attributes.position,b=new Float32Array(a.count*3),v=V();for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);v.toArray(b,i*3)}g.setAttribute('position',new THREE.BufferAttribute(b,3));cm[o.name]=g}});
@@ -51,7 +102,7 @@ function monta(){
  for(const id in ins){const g=mod[id];g.updateMatrixWorld(true);g.traverse(o=>{if(!o.isMesh)return;const mt=lam(o.material);if(id==='lanterna'){mt.emissive=new THREE.Color(0xffc050);mt.emissiveMap=mt.map;mt.emissiveIntensity=.35}
    // malhas repetidas compartilham geometria, mas ficam separadas para o corte de camera
    for(const m of ins[id]){const k=new THREE.Mesh(o.geometry,mt);k.applyMatrix4(m.clone().multiply(o.matrixWorld));k.castShadow=k.receiveShadow=true;k.name=id;S.add(k)}})}
- const g=mergeGeometries(colGeo.map(limpa));bvh=new MeshBVH(g,{maxLeafTris:8});
+ const g=mergeGeometries(colGeo.map(limpa));bvh=new MeshBVH(g,{maxLeafTris:8});window.__relva=relva();
  S.traverse(o=>{if(o!==S&&o.isMesh){o.updateMatrix();o.matrixAutoUpdate=false}});ceu.matrixAutoUpdate=true}
 const raio=new THREE.Ray();const lanca=(o,d,max)=>{raio.origin.copy(o);raio.direction.copy(d);const h=bvh.raycastFirst(raio,THREE.DoubleSide);return h&&h.distance<=max?h:null},BAIXO=V(0,-1,0);
 // ---------- estrelas
@@ -133,12 +184,12 @@ function quadro(dt){
   for(const e of est)if(e.visible){const d=Math.hypot(e.position.x-P.p.x,(e.position.y-P.p.y-.6)*.8,e.position.z-P.p.z);if(d<.62){e.visible=false;peg++;hud();som('estrela');if(peg===est.length){som('fim');acabou=true;let r=+(localStorage.recorde||0),n=!r||tempo<r;if(n)localStorage.recorde=tempo;setTimeout(()=>pausa(true,'Você achou todas!',`Tempo: ${fmt(tempo)}. ${n?'Novo recorde!':'Recorde: '+fmt(r)}`,'Jogar de novo'),900)}else if(est.length-peg<=3)msg(est.length-peg===1?'Falta só 1!':`Faltam ${est.length-peg}`)}}
   $('tmp').textContent=fmt(tempo);if(mt>0&&(mt-=dt)<=0)$('msg').style.opacity=0}
  const t=performance.now()/1000;for(const e of est)if(e.visible){e.rotation.y=t*2+e.userData.i;e.position.y=e.userData.y+Math.sin(t*2.4+e.userData.i)*.06;e.updateMatrix()}
- anima(jogando||!comecou?dt:0);
+ anima(jogando||!comecou?dt:0);vento.value+=dt;pisa.value.copy(P.p);
  if(!comecou){cam.y=Math.PI+Math.sin(t*.22)*.7;cam.p=.12;cam.d=4.2}
  alvo.set(P.p.x,P.p.y+1.02,P.p.z);P.cy=P.cy===undefined?alvo.y:lerp(P.cy,alvo.y,1-Math.exp(-14*dt));alvo.y=P.cy;dirv.set(Math.sin(cam.y)*Math.cos(cam.p),Math.sin(cam.p),Math.cos(cam.y)*Math.cos(cam.p));
  let d=cam.d*(C.aspect<1?1.15:1);const h=lanca(alvo,dirv,d+.25);const lim=h?Math.max(.55,h.distance-.25):d;cam.dr=lim<cam.dr?lerp(cam.dr,lim,1-Math.exp(-30*dt)):lerp(cam.dr,lim,1-Math.exp(-5*dt));C.position.copy(alvo).addScaledVector(dirv,cam.dr);C.lookAt(alvo);boneco.visible=cam.dr>.7;
  sol.target.position.set(P.p.x,P.p.y,P.p.z);sol.position.copy(sol.target.position).add(cpos.set(13,24,15));sol.target.updateMatrixWorld();ceu.position.copy(C.position);R.render(S,C)}
 R.setAnimationLoop(ms=>{if(!bvh)return;const dt=Math.min(.1,(ms-ult)/1000||0);ult=ms;if(!window.__manual)quadro(dt)});
-try{await fila([async()=>{men=await glb('menino');passo()},async()=>{col=await glb('col');passo()},...ITENS.map(i=>async()=>{mod[i.id]=(await glb('obj/'+i.id)).scene;passo()})],5);monta();preparaMenino();preparaAnima();estrelas();hud();volta();R.compile(S,C);$('pt').textContent=`${ITENS.length} objetos prontos`;$('go').disabled=false;$('go').focus()}
+try{await fila([async()=>{men=await glb('menino');passo()},async()=>{col=await glb('col');passo()},...['areia','pedra','grama'].map(n=>async()=>{await textura(n);passo()}),...ITENS.map(i=>async()=>{mod[i.id]=(await glb('obj/'+i.id)).scene;passo()})],5);monta();preparaMenino();preparaAnima();estrelas();hud();volta();R.compile(S,C);$('pt').textContent=`${ITENS.length} objetos prontos`;$('go').disabled=false;$('go').focus()}
 catch(e){console.error(e);$('pt').textContent='Não carregou: '+e.message+'. Confira a internet e recarregue a página.'}
 window.__g={peso,act,boneco,P,K,cam,est,fisica,quadro,lanca,R,S,C,V,osso,volta,get bvh(){return bvh}};
