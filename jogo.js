@@ -60,20 +60,26 @@ const est=[];function estrelas(){for(const[id,a,b,y]of LOCAIS){const m=MAPA.find
 // ---------- personagem
 const boneco=new THREE.Group();S.add(boneco);const osso={};
 function preparaMenino(){const g=men.scene;boneco.add(g);g.updateMatrixWorld(true);g.traverse(o=>{if(o.isBone){osso[o.name]={o,l:o.quaternion.clone(),w:o.getWorldQuaternion(new THREE.Quaternion()),y:o.position.clone()};osso[o.name].wi=osso[o.name].w.clone().invert()}if(o.isMesh){o.material=lam(o.material);o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false}})}
-const qa=new THREE.Quaternion(),qb=new THREE.Quaternion(),X=V(1,0,0),Y=V(0,1,0),Z=V(0,0,1);
-function gira(n,z=0,x=0,y=0){const b=osso[n];qb.setFromAxisAngle(Z,z);qa.setFromAxisAngle(Y,y).multiply(qb);qb.setFromAxisAngle(X,x);qa.premultiply(qb);b.o.quaternion.copy(b.l).multiply(b.wi).multiply(qa).multiply(b.w)}
 const P={p:V(0,0,4),v:V(),chao:false,ar:0,dir:Math.PI,fase:0,cor:0,sal:0,pouso:0,t:0};
-function anima(dt){const vel=Math.hypot(P.v.x,P.v.z),and=clamp(vel/1.2,0,1),cor=clamp((vel-2.4)/2.6,0,1);P.t+=dt;P.cor=lerp(P.cor,cor,1-Math.exp(-10*dt));P.and=lerp(P.and||0,and,1-Math.exp(-14*dt));P.fase+=dt*(vel>.1?lerp(7.2,12.2,P.cor)*clamp(vel/lerp(2.2,5.4,P.cor),.55,1.2):0);
- P.sal=lerp(P.sal,P.ar>.09?1:0,1-Math.exp(-(P.ar>.09?16:12)*dt));P.pouso=Math.max(0,P.pouso-dt*4.5);const a=P.and*(1-P.sal),c=P.cor,s=Math.sin(P.fase),k=Math.cos(P.fase),J=P.sal,sobe=clamp(P.v.y/4,-1,1)*J,res=Math.sin(P.t*2.1),pq=P.pouso;
- const amp=lerp(.5,.85,c)*a;
- const perna=(n,s,k,jx,jk)=>{const co=-s*amp-.1*c*a,jo=(Math.max(0,k)*lerp(.75,1.45,c)+.12)*a;gira('Coxa'+n,0,co+jx*J-pq*.5);gira('Canela'+n,0,jo+jk*J+pq*.95);gira('Pe'+n,0,(-.18*s-.12*Math.max(0,k))*a+.35*J-pq*.45)};
- perna('E',s,k,-.75,1.05);perna('D',-s,-k,.12,.65);
- const br=lerp(.45,.9,c)*a,cot=lerp(.25,1.35,c)*a+.3*J+.12,ab=lerp(1.2,1.12,c)-J*(.75+.25*Math.max(0,-sobe))+res*.015;
- gira('BracoE',-ab,s*br-.3*J);gira('BracoD',ab,-s*br-.3*J);gira('AntebracoE',0,0,-cot);gira('AntebracoD',0,0,cot);
- gira('Coluna',0,.06*a+.16*c*a+pq*.25+.08*J,-s*.07*a);gira('Peito',0,res*.012+.03*c,s*.13*a);gira('Cabeca_osso',res*.012,-.06*a-.14*c*a-.12*sobe+res*.012,-s*.06*a);
- const h=osso.Raiz;gira('Raiz',k*.035*a,0,s*.06*a);const bob=(Math.abs(k)*.045*lerp(.7,1.15,c)-.03)*a-pq*.075;h.o.position.copy(h.y);h.o.position.y+=bob;
- boneco.position.copy(P.p);boneco.rotation.y=P.dir;
- const pa=Math.sign(s);if(P.chao&&a>.5&&pa!==P.pa)som('passo',.35+.4*c);P.pa=pa}
+// movimentos: Universal Animation Library, de Quaternius (CC0), adaptados ao corpo do menino
+let mix;const act={},peso={},PASSADA={Andar:.63,Trotar:2.37,Correr:2.45};
+function preparaAnima(){mix=new THREE.AnimationMixer(men.scene);for(const c of men.animations){const a=act[c.name]=mix.clipAction(c);a.play();a.paused=true;a.setEffectiveWeight(0);peso[c.name]=0}peso.Parado=1}
+const liso=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};
+function anima(dt){const vel=Math.hypot(P.v.x,P.v.z);P.t+=dt;P.vs=lerp(P.vs||0,vel,1-Math.exp(-12*dt));const v=P.vs;
+ // no chao: parado > andar > trotar > correr, misturados pela velocidade
+ const an=liso(.08,.55,v),tr=liso(.9,2.3,v),co=liso(3.1,4.2,v);const alvo={Parado:1-an,Andar:an*(1-tr),Trotar:an*tr*(1-co),Correr:an*tr*co,Pulo_sobe:0,Pulo_ar:0,Pulo_cai:0};
+ const ps=lerp(lerp(PASSADA.Andar,PASSADA.Trotar,tr),PASSADA.Correr,co);P.fase=(P.fase+dt*Math.min(v/ps,2.3))%1;
+ const noar=P.ar>.07;if(noar){if(!P.voo){P.voo=true;P.tv=P.v.y>1?.2:.75}P.tv+=dt*1.15}else if(P.voo){P.voo=false;P.tc=P.pouso>0?.12:9}
+ P.pouso=Math.max(0,P.pouso-dt*4.5);P.tc=(P.tc??9)+dt*lerp(1.5,2.2,liso(.5,2.5,v));
+ if(noar){for(const n in alvo)alvo[n]=0;const f=liso(.8,1.25,P.tv);alvo.Pulo_sobe=1-f;alvo.Pulo_ar=f}
+ else{const c=(1-liso(.3,.95,P.tc))*lerp(.95,.3,liso(.4,2.2,v))*(P.tc<1?1:0);for(const n in alvo)alvo[n]*=1-c;alvo.Pulo_cai=c}
+ const kk=1-Math.exp(-(noar?20:15)*dt);let soma=0;for(const n in alvo){peso[n]=lerp(peso[n],alvo[n],kk);soma+=peso[n]}
+ const T=n=>act[n].getClip().duration;for(const n in alvo){const a=act[n];a.setEffectiveWeight(peso[n]/soma);a.time=PASSADA[n]?P.fase*T(n):n==='Pulo_sobe'?Math.min(P.tv||0,T(n)-.01):n==='Pulo_cai'?Math.min(P.tc,T(n)-.01):P.t%T(n)}
+ mix.update(0);
+ // inclina para dentro da curva e para a frente quando arranca
+ let g=P.dir-(P.da??P.dir);g=Math.atan2(Math.sin(g),Math.cos(g));P.da=P.dir;const e=1-Math.exp(-9*dt);P.lz=lerp(P.lz||0,dt?clamp(-g/dt*.035*Math.min(v/4,1),-.2,.2):0,e);const ac=dt?(vel-(P.va??vel))/dt:0;P.va=vel;P.lx=lerp(P.lx||0,noar?0:clamp(ac*.012,-.12,.14),e);
+ boneco.position.copy(P.p);boneco.rotation.set(P.lx,P.dir,P.lz,'YXZ');
+ const pa=P.fase<.5;if(P.chao&&v>.5&&pa!==P.pa)som('passo',.3+.45*co);P.pa=pa}
 // ---------- som
 let ac,mudo=false;const som=(t,g=1)=>{if(!ac||mudo)return;const n=ac.currentTime,o=ac.createOscillator(),v=ac.createGain();v.connect(ac.destination);
  if(t==='passo'){const b=ac.createBufferSource(),f=ac.createBiquadFilter();b.buffer=ruido;f.type='lowpass';f.frequency.value=650+Math.random()*300;v.gain.setValueAtTime(.16*g,n);v.gain.exponentialRampToValueAtTime(.001,n+.09);b.connect(f).connect(v);b.start(n,Math.random()*.5,.1);return}
@@ -82,7 +88,7 @@ function ligaSom(){if(ac){ac.resume();return}try{ac=new(window.AudioContext||web
 // ---------- controles
 const K={},cam={y:0,p:.3,d:4.4,dr:4.4},tq={x:0,y:0,id:null,cid:null};let jogando=false,puloT=0;
 const TEC={KeyW:'f',ArrowUp:'f',KeyS:'t',ArrowDown:'t',KeyA:'e',ArrowLeft:'e',KeyD:'d',ArrowRight:'d',ShiftLeft:'r',ShiftRight:'r'};
-addEventListener('keydown',e=>{if(TEC[e.code]){K[TEC[e.code]]=1;if(jogando)e.preventDefault()}if(e.code==='Space'){if(jogando){if(!e.repeat){puloT=.13;K.p=1}e.preventDefault()}}if(e.repeat)return;if(e.code==='KeyP'&&comecou)pausa(jogando);if(e.code==='KeyR'&&jogando)volta();if(e.code==='KeyM')mudaSom()});
+addEventListener('keydown',e=>{if(TEC[e.code]){K[TEC[e.code]]=1;if(jogando)e.preventDefault()}if(e.code==='Space'){if(jogando){if(!e.repeat){puloT=.13;K.p=1}e.preventDefault()}}if(e.repeat)return;if(e.code==='KeyP'&&comecou)pausa(jogando);if(e.code==='KeyR'&&jogando)volta();if(e.code==='KeyM')mudaSom();if(e.code==='KeyC'&&jogando){K.c=K.c?0:1;msg(K.c?'Andando devagar':'Passo normal',1)}});
 addEventListener('keyup',e=>{if(TEC[e.code])K[TEC[e.code]]=0;if(e.code==='Space')K.p=0});const solta=()=>{for(const k in K)K[k]=0;tq.x=tq.y=0;tq.id=tq.cid=null;$('stk').firstChild.style.transform=''};addEventListener('blur',solta);
 const cv=R.domElement,olha=(dx,dy,s)=>{cam.y-=dx*s;cam.p=clamp(cam.p+dy*s,-.35,1.25);cam.t=performance.now()};
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -121,7 +127,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&jogando)pa
 const dirv=V(),alvo=V(),cpos=V();let ult=0,acum=0;const PASSO=1/120;
 function quadro(dt){
  if(jogando){tempo+=dt;let x=(K.d||0)-(K.e||0)+tq.x,z=(K.t||0)-(K.f||0)+tq.y;const l=Math.hypot(x,z),m=Math.min(1,l);const s=Math.sin(cam.y),c=Math.cos(cam.y);const mv={x:0,z:0,v:0};
-  if(m>.12){x/=l;z/=l;mv.x=x*c+z*s;mv.z=-x*s+z*c;const tk=Math.hypot(tq.x,tq.y)>.1;mv.v=tk?(m>.88?5.2:1+m*2.4):(K.r?5.4:3.3);const a=Math.atan2(mv.x,mv.z);let d=a-P.dir;d=Math.atan2(Math.sin(d),Math.cos(d));P.dir+=d*(1-Math.exp(-13*dt));
+  if(m>.12){x/=l;z/=l;mv.x=x*c+z*s;mv.z=-x*s+z*c;const tk=Math.hypot(tq.x,tq.y)>.1;mv.v=tk?(m>.9?4.4:.5+m*2.6):(K.r?4.4:K.c?1.1:2.9);const a=Math.atan2(mv.x,mv.z);let d=a-P.dir;d=Math.atan2(Math.sin(d),Math.cos(d));P.dir+=d*(1-Math.exp(-13*dt));
    if(performance.now()-(cam.t||0)>1400&&z<.4)cam.y-=x*dt*.75}
   acum=Math.min(acum+dt,.12);while(acum>=PASSO){fisica(PASSO,mv);acum-=PASSO}
   for(const e of est)if(e.visible){const d=Math.hypot(e.position.x-P.p.x,(e.position.y-P.p.y-.6)*.8,e.position.z-P.p.z);if(d<.62){e.visible=false;peg++;hud();som('estrela');if(peg===est.length){som('fim');acabou=true;let r=+(localStorage.recorde||0),n=!r||tempo<r;if(n)localStorage.recorde=tempo;setTimeout(()=>pausa(true,'Você achou todas!',`Tempo: ${fmt(tempo)}. ${n?'Novo recorde!':'Recorde: '+fmt(r)}`,'Jogar de novo'),900)}else if(est.length-peg<=3)msg(est.length-peg===1?'Falta só 1!':`Faltam ${est.length-peg}`)}}
@@ -133,6 +139,6 @@ function quadro(dt){
  let d=cam.d*(C.aspect<1?1.15:1);const h=lanca(alvo,dirv,d+.25);const lim=h?Math.max(.55,h.distance-.25):d;cam.dr=lim<cam.dr?lerp(cam.dr,lim,1-Math.exp(-30*dt)):lerp(cam.dr,lim,1-Math.exp(-5*dt));C.position.copy(alvo).addScaledVector(dirv,cam.dr);C.lookAt(alvo);boneco.visible=cam.dr>.7;
  sol.target.position.set(P.p.x,P.p.y,P.p.z);sol.position.copy(sol.target.position).add(cpos.set(13,24,15));sol.target.updateMatrixWorld();ceu.position.copy(C.position);R.render(S,C)}
 R.setAnimationLoop(ms=>{if(!bvh)return;const dt=Math.min(.1,(ms-ult)/1000||0);ult=ms;if(!window.__manual)quadro(dt)});
-try{await fila([async()=>{men=await glb('menino');passo()},async()=>{col=await glb('col');passo()},...ITENS.map(i=>async()=>{mod[i.id]=(await glb('obj/'+i.id)).scene;passo()})],5);monta();preparaMenino();estrelas();hud();volta();R.compile(S,C);$('pt').textContent=`${ITENS.length} objetos prontos`;$('go').disabled=false;$('go').focus()}
+try{await fila([async()=>{men=await glb('menino');passo()},async()=>{col=await glb('col');passo()},...ITENS.map(i=>async()=>{mod[i.id]=(await glb('obj/'+i.id)).scene;passo()})],5);monta();preparaMenino();preparaAnima();estrelas();hud();volta();R.compile(S,C);$('pt').textContent=`${ITENS.length} objetos prontos`;$('go').disabled=false;$('go').focus()}
 catch(e){console.error(e);$('pt').textContent='Não carregou: '+e.message+'. Confira a internet e recarregue a página.'}
-window.__g={P,K,cam,est,fisica,quadro,lanca,R,S,C,V,osso,volta,get bvh(){return bvh}};
+window.__g={peso,act,boneco,P,K,cam,est,fisica,quadro,lanca,R,S,C,V,osso,volta,get bvh(){return bvh}};
