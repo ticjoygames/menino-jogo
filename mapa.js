@@ -18,10 +18,10 @@ export const MAPA=[
  ['barril',8.3,8.9,0],['barril_deitado',7.6,10.1,70],['caixa',16.4,8.2,30],['vaso_vermelho',-7.7,9.4,0],['vaso_marrom',-8.3,8.8,0],['tina_feno',-15.6,-5.6,0],
  // curral ao lado do celeiro
  ['cerca_portao',18.2,-1.2,-90],['cerca_portao',19.7,.4,0],['cerca_portao',22.6,.4,0],['cerca_portao',24.1,-1.1,-90],
- ['cocho_feno',21.2,-.4,0],['cocho_x',22.8,-1.4,70],['monte_feno',19.6,-1.6,0],['tina_feno',17,-4.5,0],['fardo_feno',17.2,-8.4,40],['fardo_feno',18,-10.2,10],['caixote_feno',24.3,-4,0],
+ ['cocho_feno',21.2,-1.15,0],['cocho_x',22.9,-2.5,70],['monte_feno',19.6,-1.6,0],['tina_feno',17,-4.5,0],['fardo_feno',17.2,-8.4,40],['fardo_feno',18,-10.2,10],['caixote_feno',24.3,-4,0],
  ['cocho_feno',-20.3,-5,75],['monte_feno',-22,-4.4,0],['fardo_feno',-19.2,-7,60],['cocho_x',-20.6,-8.6,0]
 ];
-export const ESTRELAS=[[0,8],[2.6,-1.6],[-4.6,-3.4],[4.4,4.4],[0,17.5,2],[0,-20.5,1.5],[-9,-7],[-3.7,-11],[-9.6,2],[10,.8],[-8.6,9.6,.7],[8.7,8],[-20.2,-6.6,1.6],[17.6,-5.6],[21.2,-1.6],[-5.6,19],[9,-7],[-17.2,-3],[25,9],[-24,8]];
+export const ESTRELAS=[[0,8],[2.6,-1.6],[-4.6,-3.4],[4.4,4.4],[0,17.5,2],[0,-20.5,1.5],[-9,-7],[-3.7,-11],[-9.6,2],[10,.8],[-8.6,9.6,.7],[8.7,8],[-20.2,-6.6,1.6],[17.6,-5.6],[21.2,-1.15],[-5.6,19],[9,-7],[-17.2,-3],[25,9],[-24,8]];
 // estrelas no alto: preenchidas a partir da posicao dos predios
 export const LOCAIS=[['casa_escada',1.75,-.35,3.6],['casa_escada',-1,-.95,3.6],['escada',.98,0,3],['telheiro',1.2,0,9],['loja_vermelha',0,-.35,9]];
 // noite. Janelas: [x, y, z, para onde aponta x, z], medidas a partir do objeto. Lampadas: [x, y, z]. Varais: de um poste a outro.
